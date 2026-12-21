@@ -1,0 +1,20 @@
+{
+  "name": "algotradelib",
+  "description": "Agent Skills of algotradelib's tools: trading and writing strategies with cmdatl, and writing broker specs for atlbroker.",
+  "owner": {
+    "name": "algotradelib",
+    "url": "https://github.com/algotradelib"
+  },
+  "plugins": [
+    {
+      "name": "cmdatl",
+      "source": "./plugins/cmdatl",
+      "description": "Skills for trading a mock account and running strategies with cmdatl: the agent guide and the strategy guide."
+    },
+    {
+      "name": "atlbroker",
+      "source": "./plugins/atlbroker",
+      "description": "A skill for writing an atlbroker spec, the TOML file from which atlbroker generates a C++ broker header for algotradelib, from a broker's API document; then checking the spec and building the header."
+    }
+  ]
+}
