@@ -1,0 +1,44 @@
+# Checks the plugins, and that every skill equals the one on its tool's main, where skills are edited.
+on:
+  push:
+  pull_request:
+
+name: verify
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate and install the plugins
+        run: |
+          curl -fsSL https://claude.ai/install.sh | bash
+          export PATH="$HOME/.local/bin:$PATH"
+          claude plugin validate .
+          for plugin in plugins/*; do
+            claude plugin validate "$plugin"
+          done
+          # The validator passes a listed plugin whose folder is missing; installing it does not.
+          claude plugin marketplace add "$PWD"
+          jq -er '.plugins[].name' .claude-plugin/marketplace.json | while read -r name; do
+            claude plugin install "$name@algotradelib" < /dev/null
+          done
+
+      - name: Compare the skills with the tools' main
+        run: |
+          for plugin in plugins/*; do
+            repository=$(jq -er .repository "$plugin/.claude-plugin/plugin.json")
+            tool="$RUNNER_TEMP/$(basename "$plugin")"
+            git clone -q --depth 1 --branch main "$repository" "$tool"
+            for skill in "$plugin"/skills/*; do
+              diff -r "$tool/skills/$(basename "$skill")" "$skill"
+            done
+          done
