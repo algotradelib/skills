@@ -9,7 +9,7 @@
     {
       "name": "cmdatl",
       "source": "./plugins/cmdatl",
-      "description": "Skills for trading a mock account and running strategies with cmdatl: the agent guide and the strategy guide."
+      "description": "Skills for trading an account, and for writing strategies in atls and running them, with cmdatl, algotradelib from the command line: the agent guide and the strategy guide."
     },
     {
       "name": "atlbroker",
