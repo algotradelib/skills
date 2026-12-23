@@ -1,0 +1,29 @@
+# Checks the plugins with the Antigravity CLI: installable, and valid once installed.
+on:
+  push:
+  pull_request:
+
+name: agy-check
+
+permissions:
+  contents: read
+
+jobs:
+  agy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install and validate the plugins
+        run: |
+          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          export PATH="$HOME/.local/bin:$PATH"
+          agy plugin install "$PWD" < /dev/null
+          # The install converts the plugins, and passes one whose folder is missing; validating its copy does not.
+          jq -er '.plugins[].name' .claude-plugin/marketplace.json | while read -r name; do
+            agy plugin validate "$HOME/.gemini/config/plugins/$name" < /dev/null
+          done

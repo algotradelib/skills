@@ -1,0 +1,34 @@
+# Checks the plugins with Codex: installable, and every skill loaded.
+on:
+  push:
+  pull_request:
+
+name: codex-check
+
+permissions:
+  contents: read
+
+jobs:
+  codex:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the plugins and find their skills
+        run: |
+          npm install --global @openai/codex
+          codex plugin marketplace add "$PWD"
+          jq -er '.plugins[].name' .claude-plugin/marketplace.json | while read -r name; do
+            codex plugin add "$name@algotradelib" < /dev/null
+          done
+          # An install passes a skill that Codex does not load; what it shows its model does not hold that skill.
+          codex debug prompt-input skills < /dev/null > "$RUNNER_TEMP/prompt.json"
+          for skill in plugins/*/skills/*; do
+            name="$(basename "${skill%/skills/*}"):$(basename "$skill")"
+            grep -qF "$name:" "$RUNNER_TEMP/prompt.json" || { echo "::error::Codex does not load $name"; exit 1; }
+            echo "loaded $name"
+          done

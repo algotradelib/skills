@@ -1,0 +1,45 @@
+# Checks every skill against the Agent Skills specification, and that it equals the one on its tool's main, where skills are edited.
+on:
+  push:
+  pull_request:
+
+name: skill-check
+
+permissions:
+  contents: read
+
+jobs:
+  skill:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Validate the skills
+        env:
+          VERSION: 1.8.0
+          SHA256: a9b4cb3436682ff8d55dd0d164376c8479d35cb58c0adc3e93170fbde8baa04f
+        run: |
+          cd "$RUNNER_TEMP"
+          archive="skill-validator_${VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/agent-ecosystem/skill-validator/releases/download/v$VERSION/$archive"
+          echo "$SHA256  $archive" | sha256sum -c -
+          tar xzf "$archive" skill-validator
+          cd "$GITHUB_WORKSPACE"
+          for skill in plugins/*/skills/*; do
+            "$RUNNER_TEMP/skill-validator" validate structure --strict "$skill"
+          done
+
+      - name: Compare the skills with the tools' main
+        run: |
+          for plugin in plugins/*; do
+            repository=$(jq -er .repository "$plugin/.claude-plugin/plugin.json")
+            tool="$RUNNER_TEMP/$(basename "$plugin")"
+            git clone -q --depth 1 --branch main "$repository" "$tool"
+            for skill in "$plugin"/skills/*; do
+              diff -r "$tool/skills/$(basename "$skill")" "$skill"
+            done
+          done

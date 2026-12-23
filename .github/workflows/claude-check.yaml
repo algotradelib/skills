@@ -1,15 +1,15 @@
-# Checks the plugins, and that every skill equals the one on its tool's main, where skills are edited.
+# Checks the plugins with Claude Code: valid, and installable.
 on:
   push:
   pull_request:
 
-name: verify
+name: claude-check
 
 permissions:
   contents: read
 
 jobs:
-  verify:
+  claude:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -30,15 +30,4 @@ jobs:
           claude plugin marketplace add "$PWD"
           jq -er '.plugins[].name' .claude-plugin/marketplace.json | while read -r name; do
             claude plugin install "$name@algotradelib" < /dev/null
-          done
-
-      - name: Compare the skills with the tools' main
-        run: |
-          for plugin in plugins/*; do
-            repository=$(jq -er .repository "$plugin/.claude-plugin/plugin.json")
-            tool="$RUNNER_TEMP/$(basename "$plugin")"
-            git clone -q --depth 1 --branch main "$repository" "$tool"
-            for skill in "$plugin"/skills/*; do
-              diff -r "$tool/skills/$(basename "$skill")" "$skill"
-            done
           done
