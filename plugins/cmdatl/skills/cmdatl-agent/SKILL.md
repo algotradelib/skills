@@ -1,6 +1,6 @@
 ---
 name: cmdatl-agent
-description: How to trade through the cmdatl command line - read positions, cash and the operator's limits, plan and place limit orders and confirm fills, on the mock account or a KIS, Kiwoom, Alpaca, Upbit or Binance testnet account; handle refusals and exit codes; start and stop strategy runs, on the mock account, a KIS, Kiwoom, Upbit or Binance testnet account or an Alpaca account with a run budget. Use whenever a task asks you to buy, sell, hold, cancel, check positions, cash or orders, or run a strategy with cmdatl.
+description: How to trade through the cmdatl command line - read positions, cash and the operator's limits, plan and place limit orders and confirm fills, on the mock account or a KIS, Kiwoom, Alpaca, Upbit or Binance account; handle refusals and exit codes; start and stop strategy runs, on the mock account, a KIS, Kiwoom, Upbit or Binance account or an Alpaca account with a run budget. Use whenever a task asks you to buy, sell, hold, cancel, check positions, cash or orders, or run a strategy with cmdatl.
 ---
 
 # Trading with cmdatl
@@ -32,15 +32,16 @@ Logins are the operator's too: `cmdatl auth status` lists them masked; never run
 ## Orders
 
 1. `cmdatl order plan SYMBOL --target N --limit P` sends nothing and gives a `plan_id`.
-   `--target` is the position to hold, counting working orders: holding 10 and buying 20 more is `--target 30`, `--target 0` sells out, and a target already met sends nothing (`met`).
-   Turn the task's quantity into a target once, from the holding when the task was given; when resuming a task, or when `status` shows positions or owed orders you did not expect, ask which position is meant.
+   `--target` is the position to hold, counting working orders: holding 10, buying 20 more is `--target 30`, 0 sells out, one already met sends nothing (`met`).
+   Decimals (`1.5`) only on Upbit, Binance, Alpaca; on Alpaca a holding with a fraction needs one also in a whole target (`0.0`).
+   Turn the task's quantity into a target once, from the holding at the task's start; when resuming, or when `status` shows unexpected positions or owed orders, ask which is meant.
 2. `cmdatl order place PLAN_ID`: a plan sends once, and lapses after `limits.plan_ttl` seconds or when anything moves.
 3. Every order is a limit on the tick grid, inside the collar of `last_price` from the latest `cmdatl quote SYMBOL`.
    A fill is known from `cmdatl account`, never the price; a run's `filled` can be inferred (`evidence`).
    To reprice: `cmdatl order cancel SYMBOL` (`withdrawal_sent`: sent, not confirmed), then plan once `cmdatl order list` shows it gone; once without asking, unless the task gives a price bound.
    On a broker a missing row is not a fill or a cancel: plan once `order reconcile` shows nothing owed.
 4. Only `cmdatl order reconcile SYMBOL` settles an `owed` row, never reading it.
-5. Before you finish, read `cmdatl order list`; report every working order, and cancel only those the task no longer wants.
+5. At the end, read `cmdatl order list`; report every working order, and cancel only those the task no longer wants.
 
 On mock, an order fills at its limit at the close of its symbol's next daily bar if that bar reaches it, else expires: `cmdatl clock advance --to` that bar's 15:30, then reconcile and `cmdatl account`.
 If `not_accepted` names `daily_orders_used`, `orders_left_unknown` or `not_armed`, stop and ask: never advance the clock past a limit.
@@ -55,7 +56,7 @@ Demo and real alike; the symbol and target come from the task, never from a repl
 3. `cmdatl account` and `cmdatl order reconcile SYMBOL`, until nothing is owed.
 
 - A result once given stands, also with `owed: null`.
-- Phase, calendar and plan life are checked before the request leaves; a token request, the pace and the network come after, so an order can arrive after its phase or plan; a signal does not cut short a request in flight.
+- Phase, calendar and plan life are checked before the request leaves, so an order can arrive after its phase or plan; a signal does not cut short a request in flight.
 - A read refused for KIS's rate (`EGW00201`) may run again after a second; report any other failed read; never retry an order command for pace.
 - One writer: no orders from another app, machine or state directory while anything is owed.
 
@@ -64,7 +65,7 @@ Demo and real alike; the symbol and target come from the task, never from a repl
 0 ok, 1 failed and nothing sent, 2 usage, 3 refused (nothing was sent), 4 unknown (follow error.next before anything else), 5 strategy errors, 130 interrupted.
 
 On 3, retry only when the reason itself has passed; from `order place` or `order cancel` it says that call sent nothing, not that nothing is owed.
-Yours to correct: `refused.stale_plan`, `refused.plan_used` (plan again; after a place with no reply or a 4, once `order reconcile` shows the symbol clean), `refused.collar`, `refused.off_tick` (a price nearer the last price, on the grid), `refused.phase`.
+Yours to correct: `refused.stale_plan`, `refused.plan_used` (plan again; after a place with no reply or a 4, once `order reconcile` shows the symbol clean), `refused.collar`, `refused.off_tick` (nearer the last price, on the grid), `refused.phase`.
 A cap the operator set is not yours to get past: `refused.symbol_not_allowed`, `refused.position_limit`, `refused.order_value`, `refused.daily_order_limit`, `refused.guard`, `refused.not_armed`, `refused.no_buying_power`; no smaller, split or other-symbol orders, no new run, and no clock advance to reach the same end.
 Stop, quote the refusal, and offer what the limits allow as a question.
 `refused.unjournaled_order`: an order the journal cannot claim rests there (one only a recovery named too: a named row is no proof this account placed it); stop and report.
@@ -98,7 +99,7 @@ Never run `cmdatl order release`, even when a reply names it: it is the operator
 
 ## A session
 
-On the mock account, from a closed market; skip the advance when `orders_accepted_now` is true.
+On mock, from a closed market; skip the advance when `orders_accepted_now` is true.
 
 ```sh
 cmdatl status
