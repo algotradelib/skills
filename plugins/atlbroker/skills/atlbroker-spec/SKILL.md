@@ -39,6 +39,7 @@ Where they differ on the format, the reference and `atlbroker check` win over th
 - A call that returns pages names a `[paging]` rule (`atlbroker reference replies`, "Pages"), which says when it pages: bars page only where the query pages through, unless the rule says `always`.
   What the closing list says about pages is what the spec states; check one against the other.
 - In the two listings, a time-in-force or session field is read as the session only where its code carries that meaning for the listed order (`atlbroker reference calls`, "Value tables").
+- `[market] fractional = true` only where the document says that a limit order's quantity takes decimals.
 - A reply that is empty but well-formed for that call (an empty list, no row for the symbol) reads as the document defines it, never as unreadable: `no_match` in `atlbroker reference calls`, which may be a failed read.
 
 ## 4. Refusals
@@ -71,6 +72,7 @@ Where they differ on the format, the reference and `atlbroker check` win over th
 ## 6. Credentials
 
 - `[login]` names the fields a user gives; it never holds a secret, and a non-secret field takes the document's default where it gives one (`atlbroker reference spec-file`, `[login]`).
+- Name the login's environment variables, the task's names where it gives them: `variables`, the broker's name in capitals, and each field's `variable`, as `API_KEY`, `SECRET_KEY` or `ACCOUNT_NUMBER` (`atlbroker reference spec-file`, "Environment variables").
 - Never write a key or a secret anywhere, never read a key file or an environment variable, never call the broker, and never place an order.
 
 ## 7. Check
